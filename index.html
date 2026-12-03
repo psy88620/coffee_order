@@ -46,7 +46,7 @@ const OPTS = { // 그룹: 선택지 (한 그룹에서 하나만, 다시 누르�
 const hasTemp = n => /HOT|ICE|^H-|^I-|아이스|핫|\(H\)|\(I\)/i.test(n || "");
 const pickOpt = {};
 const $ = id => document.getElementById(id);
-const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || "";
+const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || (n => String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0"))(new Date()); // 링크에 회차가 없으면 오늘 날짜
 let M, cat = "전체", menu;
 
 fetch("menus.json").then(r => r.json()).then(m => { M = m; brand && M[brand] ? order() : admin(); });

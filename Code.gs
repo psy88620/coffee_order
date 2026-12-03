@@ -22,6 +22,7 @@ function doPost(e) {
 // 집계 시트: 회차·메뉴별 수량 합계 (최신 회차가 맨 위). 처음 한 번만 실행.
 function setup() {
   const ss = SpreadsheetApp.getActive();
+  if (!ss.getSheetByName(SHEET)) ss.insertSheet(SHEET).appendRow(HEAD); // 주문 탭이 먼저 있어야 #REF! 가 안 남
   const s = ss.getSheetByName('집계') || ss.insertSheet('집계');
   s.getRange('A1').setFormula(
     `=QUERY(주문!A:G,"select B,C,E,sum(F),count(D) where D is not null group by B,C,E order by B desc,sum(F) desc label sum(F) '수량', count(D) '인원'",1)`);
