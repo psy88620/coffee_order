@@ -24,5 +24,5 @@ function setup() {
   const ss = SpreadsheetApp.getActive();
   const s = ss.getSheetByName('집계') || ss.insertSheet('집계');
   s.getRange('A1').setFormula(
-    '=QUERY(주문!A:G,"select B,C,E,sum(F),count(D) where D is not null group by B,C,E order by B desc,sum(F) desc label sum(F) '수량', count(D) '인원'",1)');
+    `=QUERY(주문!A:G,"select B,C,E,sum(F),count(D) where D is not null group by B,C,E order by B desc,sum(F) desc label sum(F) '수량', count(D) '인원'",1)`);
 }
