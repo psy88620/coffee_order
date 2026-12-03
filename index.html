@@ -30,11 +30,13 @@ input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;bor
 .opt{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.opt b{display:block;font-size:13px;color:#64748b;margin:6px 0 4px}.opt button{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:7px 13px;margin:0 6px 6px 0;font:inherit;font-size:15px}.opt .on{background:var(--c);color:var(--ct);border-color:var(--c)}
 .opt textarea{margin:4px 0 2px}
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}.ov>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}.ov p{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.5}.ov input{text-align:center;margin:14px 0}.ov .go{width:100%}.ov .cf{background:#f4f6fa;border-radius:10px;padding:12px;margin:12px 0;line-height:1.6;word-break:break-all}.btns{display:flex;gap:8px}.go.no{background:#e2e8f0;color:#111}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f4;text-align:left}.row b{flex:none}
+main>div>button{padding:12px 18px;border:0;border-radius:10px;background:#111;color:#fff;font:inherit;margin-top:12px}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .card{border-radius:16px;padding:22px 8px;text-align:center;cursor:pointer;font-weight:700;font-size:18px;box-shadow:0 2px 8px #0002}
 .card span{display:block;font-size:34px}
 .link{background:#fff;border-radius:12px;padding:14px;margin-top:16px;word-break:break-all}
-.link button{margin-top:8px;padding:10px 16px;border:0;border-radius:8px;background:#111;color:#fff;font:inherit}
+.link button{margin-top:8px;padding:10px 14px;border:0;border-radius:8px;background:#111;color:#fff;font:inherit}
 </style></head><body>
 <header><div class="em" id="em">🥤</div><h1 id="h">음료 주문</h1><p id="sub"></p></header>
 <main id="main"></main>
@@ -87,25 +89,62 @@ const pickOpt = {};
 const curOpts = () => catOf(menu)?.startsWith("디저트") ? {} : Object.fromEntries(Object.entries((OPTS[brand] || {})[catOf(menu)] || OPTS_DEFAULT)
   .filter(([g]) => (g != "온도" || !hasTemp(menu)) && (g != "얼음" || !/HOT|^H-|핫/i.test(menu))));
 const $ = id => document.getElementById(id);
-const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || (n => String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0"))(new Date()); // 링크에 회차가 없으면 오늘 날짜
+const qs = new URLSearchParams(location.search), view = qs.get("view") || "", brand = qs.get("brand"), round = qs.get("round") || (n => String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0"))(new Date()); // 링크에 회차가 없으면 오늘 날짜
 let M, cat = "전체", menu;
 
-fetch("menus.json", { cache: "no-cache" }).then(r => r.json()).then(m => { M = m; brand && M[brand] ? order() : admin(); });
+fetch("menus.json", { cache: "no-cache" }).then(r => r.json()).then(m => { M = m; view ? results() : brand && M[brand] ? order() : admin(); });
 const theme = b => Object.entries(THEME[b] || {}).forEach(([k, v]) => k == "em" || k == "sub" ? 0 : document.documentElement.style.setProperty("--" + k, v));
 
-// ① 수합자 화면: 브랜드를 고르면 참여자에게 보낼 링크가 나옴
+// ① 수합자 화면: 브랜드를 고르면 주문방이 자동 생성 → 참여자 링크 + 결과 링크
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const btn = (txt, fn) => Object.assign(el("button", "", txt), { onclick: fn });
+const base = () => { const u = new URL(location.href); u.search = ""; u.hash = ""; return u.href; };
+const orderLink = (b, r) => base() + "?brand=" + encodeURIComponent(b) + "&round=" + r;
+const viewLink = r => base() + "?view=" + r;
+const copy = (txt, b) => navigator.clipboard.writeText(txt).then(() => { const o = b.textContent; b.textContent = "복사됨 ✓"; setTimeout(() => b.textContent = o, 1500); });
+const newRoom = () => { // 날짜-시각-무작위6자 (추측 어렵게)
+  const d = new Date(), p = n => String(n).padStart(2, "0"), c = "abcdefghjkmnpqrstuvwxyz23456789";
+  return p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + "-" + [...crypto.getRandomValues(new Uint8Array(6))].map(x => c[x % c.length]).join("");
+};
+const rooms = () => JSON.parse(localStorage.rooms || "[]");
+function roomBox(b, r, t) {
+  const o = btn("주문 링크 복사", () => copy(orderLink(b, r), o)), v = btn("결과 보기", () => open(viewLink(r), "_blank")), c = btn("결과 링크 복사", () => copy(viewLink(r), c));
+  return el("div", "link", el("b", "", b), ` · ${t || ""}`, el("br"), o, " ", v, " ", c);
+}
 function admin() {
-  $("h").textContent = "음료 주문 만들기"; $("sub").textContent = "수합자: 브랜드를 고르고 링크를 참여자에게 보내세요";
-  $("main").innerHTML = '<div class="cards">' + Object.keys(M).map(b => { const t = THEME[b] || {};
-    return `<div class="card" data-b="${b}" style="background:${t.h};color:${t.ht}"><span>${t.em || "🥤"}</span>${b}</div>`; }).join("") + '</div><div id="lk"></div>';
-  $("main").onclick = e => { const b = e.target.closest(".card")?.dataset.b; if (!b) return;
-    const u = new URL(location.href); const d = new Date(), p = n => String(n).padStart(2, "0"); // 링크를 만들 때마다 새 회차(월일-시분)
-    u.search = "?brand=" + encodeURIComponent(b) + "&round=" + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()); u.hash = "";
-    const w = document.createElement("div"); w.className = "link";
-    w.append(Object.assign(document.createElement("b"), {textContent: b}), " 주문 링크", document.createElement("br"), u.href, document.createElement("br"), "(링크를 새로 만들 때마다 새 회차로 집계됩니다)", document.createElement("br"));
-    const btn = Object.assign(document.createElement("button"), {textContent: "링크 복사"});
-    btn.onclick = () => navigator.clipboard.writeText(u.href).then(() => btn.textContent = "복사됨 ✓");
-    w.append(btn); $("lk").replaceChildren(w); };
+  $("h").textContent = "음료 주문 만들기"; $("sub").textContent = "브랜드를 누르면 주문방이 자동으로 만들어집니다";
+  $("main").replaceChildren(el("div", "cards", ...Object.keys(M).map(b => { const t = THEME[b] || {};
+    const c = el("div", "card", el("span", "", t.em || "🥤"), b); c.style.background = t.h; c.style.color = t.ht; c.dataset.b = b; return c; })),
+    el("div", "", ""), el("div", "", ""));
+  const [fresh, past] = [...$("main").children].slice(1);
+  const drawPast = () => past.replaceChildren(...(rooms().length ? [el("h3", "", "내가 만든 주문방")] : []), ...rooms().map(x => roomBox(x.b, x.r, x.t)));
+  $("main").firstChild.onclick = e => { const b = e.target.closest(".card")?.dataset.b; if (!b) return;
+    const r = newRoom(), t = new Date().toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+    localStorage.rooms = JSON.stringify([{ b, r, t }, ...rooms()].slice(0, 20));
+    fresh.replaceChildren(el("p", "", `✅ ${b} 주문방이 만들어졌습니다. 아래 "내가 만든 주문방"의 맨 위 줄에서 링크를 복사하세요. (카드를 누를 때마다 새 방이 생겨요)`)); drawPast(); };
+  drawPast();
+}
+
+// ③ 결과 화면: 수합자용 집계 (주소를 아는 사람만 볼 수 있음, 비밀번호 없음)
+async function results() {
+  $("em").textContent = "📋"; $("h").textContent = "주문 결과"; $("sub").textContent = "새로고침하면 최신 주문이 보입니다";
+  const main = $("main"); main.replaceChildren(el("p", "", "불러오는 중…"));
+  try {
+    if (!API || view.length < 12) throw 0;
+    const rows = await (await fetch(API + "?room=" + encodeURIComponent(view))).json();
+    if (!Array.isArray(rows)) throw 0;
+    if (!rows.length) return main.replaceChildren(el("div", "link", "아직 들어온 주문이 없습니다."), btn("새로고침", () => location.reload()));
+    theme(rows[0].brand); $("h").textContent = rows[0].brand + " 주문 결과"; $("em").textContent = (THEME[rows[0].brand] || {}).em || "📋";
+    const g = new Map(); rows.forEach(r => { const k = r.menu + (r.note ? ` (${r.note})` : ""); g.set(k, (g.get(k) || 0) + (+r.qty || 1)); });
+    const sum = [...g].sort((a, b) => b[1] - a[1]), cups = sum.reduce((n, [, q]) => n + q, 0);
+    const text = sum.map(([k, q]) => `${k} × ${q}`).join("\n") + `\n(총 ${cups}개 / ${rows.length}명)`;
+    const cp = btn("매장 주문용으로 복사", () => copy(text, cp));
+    main.replaceChildren(
+      el("div", "link", el("b", "", `총 ${cups}개 · ${rows.length}명`), el("br"), ...sum.flatMap(([k, q]) => [el("div", "row", el("span", "", k), el("b", "", `${q}개`))])),
+      el("div", "", cp, " ", btn("새로고침", () => location.reload())),
+      el("h3", "", "이름별 주문"),
+      el("div", "link", ...rows.map(r => el("div", "row", el("span", "", `${r.name} — ${r.menu}${r.note ? ` (${r.note})` : ""}`), el("b", "", `×${r.qty}`)))));
+  } catch { main.replaceChildren(el("div", "link", "결과를 불러오지 못했습니다. 주소를 확인하거나 잠시 후 다시 시도해 주세요.")); }
 }
 
 // ② 참여자 화면: 해당 브랜드 메뉴만

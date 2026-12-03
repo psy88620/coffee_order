@@ -1,12 +1,22 @@
 // 구글 시트 > 확장 프로그램 > Apps Script 에 붙여넣기 → 배포 > 웹 앱(실행: 나, 액세스: 모든 사용자)
 const SHEET = '주문', HEAD = ['시각', '회차', '브랜드', '이름', '메뉴', '수량', '요청사항'];
 
+// 결과 보기: ?room=회차  → 그 방의 주문만 JSON으로 (12자 미만은 거부해 전체 조회 방지)
+function doGet(e) {
+  const room = String((e && e.parameter && e.parameter.room) || '');
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+  const rows = room.length < 12 || !sh ? [] : sh.getDataRange().getValues().slice(1)
+    .filter(r => String(r[1]) === room)
+    .map(r => ({ time: r[0], brand: r[2], name: r[3], menu: r[4], qty: r[5], note: r[6] }));
+  return ContentService.createTextOutput(JSON.stringify(rows)).setMimeType(ContentService.MimeType.JSON);
+}
+
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   const ss = SpreadsheetApp.getActive();
   const sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET);
-  if (!sh.getLastRow()) sh.appendRow(HEAD);
+  if (!sh.getLastRow()) { sh.appendRow(HEAD); sh.getRange('B:B').setNumberFormat('@'); } // 회차를 날짜로 오인하지 않게 텍스트로
   // 수식 주입 방지: = + - @ 로 시작하면 앞에 ' 를 붙여 문자로 저장. 길이·수량 제한.
   const safe = x => { x = String(x == null ? '' : x).slice(0, 200); return /^[=+\-@\t\r]/.test(x) ? "'" + x : x; };
   const qty = Math.min(Math.max(parseInt(d.qty) || 1, 1), 9);
@@ -23,6 +33,7 @@ function doPost(e) {
 function setup() {
   const ss = SpreadsheetApp.getActive();
   if (!ss.getSheetByName(SHEET)) ss.insertSheet(SHEET).appendRow(HEAD); // 주문 탭이 먼저 있어야 #REF! 가 안 남
+  ss.getSheetByName(SHEET).getRange('B:B').setNumberFormat('@');
   const s = ss.getSheetByName('집계') || ss.insertSheet('집계');
   s.getRange('A1').setFormula(
     `=QUERY(주문!A:G,"select B,C,E,sum(F),count(D) where D is not null group by B,C,E order by B desc,sum(F) desc label sum(F) '수량', count(D) '인원'",1)`);
