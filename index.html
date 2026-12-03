@@ -46,7 +46,7 @@ const OPTS = { // 그룹: 선택지 (한 그룹에서 하나만, 다시 누르�
 const hasTemp = n => /HOT|ICE|^H-|^I-|아이스|핫|\(H\)|\(I\)/i.test(n || "");
 const pickOpt = {};
 const $ = id => document.getElementById(id);
-const brand = new URLSearchParams(location.search).get("brand");
+const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || "";
 let M, cat = "전체", menu;
 
 fetch("menus.json").then(r => r.json()).then(m => { M = m; brand && M[brand] ? order() : admin(); });
@@ -58,9 +58,10 @@ function admin() {
   $("main").innerHTML = '<div class="cards">' + Object.keys(M).map(b => { const t = THEME[b] || {};
     return `<div class="card" data-b="${b}" style="background:${t.h};color:${t.ht}"><span>${t.em || "🥤"}</span>${b}</div>`; }).join("") + '</div><div id="lk"></div>';
   $("main").onclick = e => { const b = e.target.closest(".card")?.dataset.b; if (!b) return;
-    const u = new URL(location.href); u.search = "?brand=" + encodeURIComponent(b); u.hash = "";
+    const u = new URL(location.href); const d = new Date(), p = n => String(n).padStart(2, "0"); // 링크를 만들 때마다 새 회차(월일-시분)
+    u.search = "?brand=" + encodeURIComponent(b) + "&round=" + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()); u.hash = "";
     const w = document.createElement("div"); w.className = "link";
-    w.append(Object.assign(document.createElement("b"), {textContent: b}), " 주문 링크", document.createElement("br"), u.href, document.createElement("br"));
+    w.append(Object.assign(document.createElement("b"), {textContent: b}), " 주문 링크", document.createElement("br"), u.href, document.createElement("br"), "(링크를 새로 만들 때마다 새 회차로 집계됩니다)", document.createElement("br"));
     const btn = Object.assign(document.createElement("button"), {textContent: "링크 복사"});
     btn.onclick = () => navigator.clipboard.writeText(u.href).then(() => btn.textContent = "복사됨 ✓");
     w.append(btn); $("lk").replaceChildren(w); };
@@ -95,7 +96,7 @@ function drawOpt() {
 }
 function upd() { $("pick").textContent = menu || "메뉴를 선택하세요"; $("go").disabled = !(menu && $("name").value.trim()); }
 async function send() {
-  const d = { brand, name: $("name").value.trim(), menu, qty: +$("qty").value || 1, note: [...Object.entries(pickOpt).filter(([g, v]) => v && (g != "온도" || !hasTemp(menu))).map(([, v]) => v), $("note").value.trim()].filter(Boolean).join(", ") };
+  const d = { round, brand, name: $("name").value.trim(), menu, qty: +$("qty").value || 1, note: [...Object.entries(pickOpt).filter(([g, v]) => v && (g != "온도" || !hasTemp(menu))).map(([, v]) => v), $("note").value.trim()].filter(Boolean).join(", ") };
   if (!API) return alert("저장 주소(API)가 아직 설정되지 않았습니다.");
   localStorage.name = d.name; $("go").disabled = true;
   try { // text/plain 으로 보내야 Apps Script가 CORS 사전요청 없이 받음
