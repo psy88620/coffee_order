@@ -10,7 +10,7 @@ function doGet(e) {
   if (tk.length >= 40 && sh) {
     const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tk, Utilities.Charset.UTF_8)
       .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
-    const room = tk.slice(0, 10) + hex.slice(0, 12);
+    const room = tk.slice(0, 10) + hex.slice(0, 32); // 128비트 (클라이언트 roomOf와 동일)
     rows = sh.getDataRange().getValues().slice(1).filter(r => String(r[1]) === room)
       .map(r => ({ time: r[0], brand: r[2], name: r[3], menu: r[4], qty: r[5], note: r[6] }));
   }

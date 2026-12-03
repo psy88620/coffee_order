@@ -104,7 +104,7 @@ const viewLink = k => base() + "?view=" + k;
 const copy = (txt, b) => navigator.clipboard.writeText(txt).then(() => { const o = b.textContent; b.textContent = "복사됨 ✓"; setTimeout(() => b.textContent = o, 1500); });
 // 결과용 비밀키(token, 128비트 무작위)에서 주문방 코드(room)를 단방향 해시로 만든다 → room(주문 링크)으로는 결과를 볼 수 없음
 const hex = u8 => [...u8].map(x => x.toString(16).padStart(2, "0")).join("");
-const roomOf = async tk => tk.slice(0, 10) + hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tk)))).slice(0, 12);
+const roomOf = async tk => tk.slice(0, 10) + hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tk)))).slice(0, 32); // 128비트
 const newRoom = async () => {
   const d = new Date(), p = n => String(n).padStart(2, "0");
   const k = p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + "-" + hex(crypto.getRandomValues(new Uint8Array(16)));
