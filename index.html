@@ -58,7 +58,7 @@ const OPTS = {
 const catOf = n => Object.entries(M[brand]).find(([, v]) => v.some(x => (x.n || x) == n))?.[0];
 const hasTemp = n => /HOT|ICE|^H-|^I-|아이스|핫|\(H\)|\(I\)/i.test(n || "");
 const pickOpt = {};
-const curOpts = () => Object.fromEntries(Object.entries((OPTS[brand] || {})[catOf(menu)] || OPTS_DEFAULT)
+const curOpts = () => catOf(menu)?.startsWith("디저트") ? {} : Object.fromEntries(Object.entries((OPTS[brand] || {})[catOf(menu)] || OPTS_DEFAULT)
   .filter(([g]) => (g != "온도" || !hasTemp(menu)) && (g != "얼음" || !/HOT|^H-|핫/i.test(menu))));
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || (n => String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0"))(new Date()); // 링크에 회차가 없으면 오늘 날짜
