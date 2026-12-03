@@ -1,10 +1,11 @@
-# 브랜드 공식 홈페이지 메뉴 → menus.json (이름만, 가격은 홈페이지에 없는 브랜드가 많아 생략)
+# 브랜드 공식 홈페이지 메뉴(이름+사진 주소) → menus.json  (가격은 홈페이지에 없는 브랜드가 많아 생략)
 import re, json, html, urllib.request, urllib.parse
 UA = {"User-Agent": "Mozilla/5.0"}
 def get(u, data=None, ref=None):
     h = dict(UA); ref and h.update(Referer=ref)
     return urllib.request.urlopen(urllib.request.Request(u, data, h), timeout=30).read().decode("utf8", "ignore")
 clean = lambda s: html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s))).strip()
+uniq = lambda ps: list({n: {"n": n, "i": i} for n, i in ps}.values())  # 이름 중복 제거
 
 def mega():
     out = {}
@@ -13,10 +14,10 @@ def mega():
         while True:
             t = get(f"https://www.mega-mgccoffee.com/menu/menu.php?page={p}&menu_category1={c1}&menu_category2={c1}&category=&list_checkbox_all=all",
                     ref="https://www.mega-mgccoffee.com/menu/")
-            names = re.findall(r'<li>\s*<a class="inner_modal_open">.*?<b>(.*?)</b>', t, re.S)
-            if not names: break
-            items += [clean(n) for n in names]; p += 1
-        out[name] = list(dict.fromkeys(items))
+            ps = re.findall(r'<li>\s*<a class="inner_modal_open">.*?<img src="([^"]+)".*?<b>(.*?)</b>', t, re.S)
+            if not ps: break
+            items += [(clean(n), i) for i, n in ps]; p += 1
+        out[name] = uniq(items)
     return out
 
 def starbucks():
@@ -26,15 +27,14 @@ def starbucks():
         d = json.loads(get("https://www.starbucks.co.kr/menu/productListAjax.do",
                            urllib.parse.urlencode({"CATE_CD": code, "SOLD_OUT": "1"}).encode(),
                            "https://www.starbucks.co.kr/menu/drink_list.do"))
-        out[name] = list(dict.fromkeys(x["product_NM"] for x in d["list"]))
+        out[name] = uniq((x["product_NM"].strip(), x["img_UPLOAD_PATH"].replace("www", "image") + x["file_PATH"]) for x in d["list"])
     return out
 
 def paik():
     out = {}
     for slug, name in [("menu_coffee","커피"),("menu_drink","음료"),("menu_ccino","스무디·빽스치노")]:
         t = get(f"https://paikdabang.com/menu/{slug}/")
-        out[name] = list(dict.fromkeys(clean(x) for x in re.findall(r'class="menu_list">.*?class="menu_tit"[^>]*>(.*?)<', t, re.S))) \
-            or list(dict.fromkeys(clean(x) for x in re.findall(r'class="menu_tit"[^>]*>(.*?)<', t)))
+        out[name] = uniq((clean(n), i) for i, n in re.findall(r'class="thumb"><img src="([^"]+)".*?class="menu_tit"[^>]*>(.*?)<', t, re.S))
     return out
 
 def compose():
@@ -44,10 +44,11 @@ def compose():
         items, p = [], 1
         while p < 15:
             t = get(f"{base}{srl}&page={p}")
-            n = re.findall(r'cafemenu-menu-name">(.*?)</div>', t)
-            if not n or all(clean(x) in items for x in n): break
-            items += [clean(x) for x in n]; p += 1
-        out[name] = list(dict.fromkeys(items))
+            ps = [(clean(n), "https://composecoffee.com" + i) for i, n in
+                  re.findall(r'cafemenu-menu-item">.*?<img src="([^"]+)".*?cafemenu-menu-name">(.*?)</div>', t, re.S)]
+            if not ps or all(n in dict(items) for n, _ in ps): break
+            items += ps; p += 1
+        out[name] = uniq(items)
     return out
 
 if __name__ == "__main__":
