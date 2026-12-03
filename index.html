@@ -7,26 +7,29 @@
 body{font:16px/1.4 system-ui,"Malgun Gothic",sans-serif;margin:0;background:#f4f6fa;color:#111}
 header{background:var(--h);color:var(--ht);padding:28px 16px 22px;text-align:center}
 header .em{font-size:44px}header h1{margin:4px 0 2px;font-size:26px}header p{margin:0;opacity:.85;font-size:14px}
-main{max-width:640px;margin:auto;padding:12px 16px 130px}
+main{max-width:1100px;margin:auto;padding:12px 16px 130px}
+.top,#opt{max-width:640px;margin-left:auto;margin-right:auto}
 .cats{display:flex;gap:6px;overflow:auto;padding:4px 0}
 .cats button{flex:none;border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:8px 14px;font:inherit}
 .cats .on{background:var(--c);color:var(--ct);border-color:var(--c)}
 input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0}
 .list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
 @media(min-width:560px){.list{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:760px){.list{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:1000px){.list{grid-template-columns:repeat(6,1fr)}}
 .list div{background:#fff;border-radius:14px;overflow:hidden;cursor:pointer;border:3px solid transparent;box-shadow:0 1px 4px #0001;text-align:center}
 .list img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}
 .list span{display:block;padding:8px 6px 10px;font-size:14px;line-height:1.3;min-height:3.2em}
 .list div.sel{background:var(--t);font-weight:700;border-color:var(--c)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dde;padding:12px 16px}
-.bar>div{max-width:640px;margin:auto;display:flex;gap:8px;align-items:center}
+.bar>div{max-width:1100px;margin:auto;display:flex;gap:8px;align-items:center}
 .bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q{width:64px;margin:0;text-align:center}
 .go{background:var(--c);color:var(--ct);border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:700}
 .go:disabled{background:#94a3b8;color:#fff}
 .opt{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.opt b{display:block;font-size:13px;color:#64748b;margin:6px 0 4px}.opt button{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:7px 13px;margin:0 6px 6px 0;font:inherit;font-size:15px}.opt .on{background:var(--c);color:var(--ct);border-color:var(--c)}
 .opt textarea{margin:4px 0 2px}
-.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}.ov>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}.ov p{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.5}.ov input{text-align:center;margin:14px 0}.ov .go{width:100%}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}.ov>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}.ov p{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.5}.ov input{text-align:center;margin:14px 0}.ov .go{width:100%}.ov .cf{background:#f4f6fa;border-radius:10px;padding:12px;margin:12px 0;line-height:1.6;word-break:break-all}.btns{display:flex;gap:8px}.go.no{background:#e2e8f0;color:#111}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .card{border-radius:16px;padding:22px 8px;text-align:center;cursor:pointer;font-weight:700;font-size:18px;box-shadow:0 2px 8px #0002}
 .card span{display:block;font-size:34px}
@@ -88,10 +91,11 @@ function order() {
   const t = THEME[brand] || {}; theme(brand);
   $("em").textContent = t.em || "🥤"; $("h").textContent = brand + " 주문"; $("sub").textContent = t.sub || "메뉴를 골라 주문하세요";
   document.title = brand + " 주문"; $("bar").hidden = false;
-  $("main").innerHTML = `<input id="name" placeholder="존함" autocomplete="name">
-    <input id="q" placeholder="메뉴 검색"><div class="cats" id="cats"></div><div class="list" id="list"></div>
-    <div class="opt" id="opt"></div>
-    <div class="opt"><b>추가할 옵션이나 토핑이 있으면 적어주세요</b><textarea id="note" rows="3" placeholder="예: 펄 추가, 시럽 2번, 시나몬 가루 / 없으면 비워 두세요"></textarea></div>`;
+  $("main").innerHTML = `<div class="top"><input id="name" placeholder="존함" autocomplete="name">
+    <div class="opt"><b>추가할 옵션이나 토핑이 있으면 적어주세요</b><textarea id="note" rows="3" placeholder="예: 펄 추가, 시럽 2번, 시나몬 가루 / 없으면 비워 두세요"></textarea></div>
+    <input id="q" placeholder="메뉴 검색"></div>
+    <div class="cats" id="cats"></div><div class="list" id="list"></div>
+    <div class="opt" id="opt"></div>`;
   $("cats").innerHTML = ["전체", ...Object.keys(M[brand])].map(c => `<button data-c="${c}">${c}</button>`).join("");
   $("cats").onclick = e => { if (e.target.dataset.c) { cat = e.target.dataset.c; draw(); } };
   $("list").onclick = e => { const m = e.target.closest("[data-m]"); if (m) { menu = m.dataset.m; upd(); draw(); drawOpt(); } };
@@ -121,14 +125,27 @@ function drawOpt() {
     `<b>${g}</b>` + v.map(x => `<button data-g="${g}" data-v="${x}" class="${pickOpt[g] == x ? "on" : ""}">${x}</button>`).join("")).join("");
 }
 function upd() { $("pick").textContent = menu || "메뉴를 선택하세요"; $("go").disabled = !(menu && $("name").value.trim()); }
-async function send() {
+function send() {
   const d = { round, brand, name: $("name").value.trim(), menu, qty: +$("qty").value || 1, note: [...Object.entries(curOpts()).map(([g, v]) => v.includes(pickOpt[g]) ? pickOpt[g] : ""), $("note").value.trim()].filter(Boolean).join(", ") };
   if (!API) return alert("저장 주소(API)가 아직 설정되지 않았습니다.");
-  localStorage.name = d.name; $("go").disabled = true;
-  try { // text/plain 으로 보내야 Apps Script가 CORS 사전요청 없이 받음
-    await fetch(API, { method: "POST", mode: "no-cors", body: JSON.stringify(d) });
-    alert(`주문 완료!\n${d.name} / ${d.menu} × ${d.qty}\n(다시 제출하면 수정됩니다)`);
-  } catch { alert("전송 실패. 다시 시도해 주세요."); }
-  upd();
+  const ov = document.createElement("div"); ov.className = "ov";
+  const box = document.createElement("div"), p = document.createElement("p"), info = document.createElement("div");
+  p.textContent = "추가옵션이 아래와 같습니다"; info.className = "cf";
+  info.append(Object.assign(document.createElement("b"), { textContent: `${d.menu} × ${d.qty}` }), document.createElement("br"), d.note || "추가 옵션 없음");
+  const q = Object.assign(document.createElement("p"), { textContent: "주문하시겠습니까?" });
+  const no = Object.assign(document.createElement("button"), { textContent: "취소", className: "go no" });
+  const ok = Object.assign(document.createElement("button"), { textContent: "주문", className: "go" });
+  const row = document.createElement("div"); row.className = "btns"; row.append(no, ok);
+  box.append(p, info, q, row); ov.append(box); document.body.append(ov);
+  no.onclick = () => ov.remove();
+  ok.onclick = async () => {
+    ok.disabled = true; localStorage.name = d.name;
+    try { // text/plain 으로 보내야 Apps Script가 CORS 사전요청 없이 받음
+      await fetch(API, { method: "POST", mode: "no-cors", body: JSON.stringify(d) });
+      ov.remove(); alert(`주문 완료!
+${d.name} / ${d.menu} × ${d.qty}
+(다시 제출하면 수정됩니다)`);
+    } catch { ok.disabled = false; alert("전송 실패. 다시 시도해 주세요."); }
+  };
 }
 </script></body></html>
