@@ -42,7 +42,7 @@ def paik():
 def compose():
     base = "https://composecoffee.com/index.php?mid=compose&act=dispCafemenuGalleryList&category_srl="
     out = {}
-    for srl, name in [(303364,"커피·음료"),(303365,"스무디"),(303366,"프라페"),(303367,"밀크쉐이크"),(303368,"에이드·주스"),(303369,"티"),(308857,"디저트·푸드"),(303371,"디저트·아이스크림")]:
+    for srl, name in [(303364,"커피·콜드브루"),(303365,"베버리지"),(303366,"프라페·스무디"),(303367,"밀크쉐이크"),(303368,"에이드·주스"),(303369,"티"),(308857,"디저트·푸드"),(303371,"디저트·아이스크림")]:
         items, p = [], 1
         while p < 15:
             t = get(f"{base}{srl}&page={p}")

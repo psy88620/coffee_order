@@ -3342,7 +3342,7 @@
   ]
  },
  "컴포즈커피": {
-  "커피·음료": [
+  "커피·콜드브루": [
    {
     "n": "에스프레소",
     "i": "https://composecoffee.com/files/attach/images/272857/749/303/3f7d063ebcc8f404ee232392962e70de.jpg"
@@ -3572,7 +3572,7 @@
     "i": "https://composecoffee.com/files/attach/images/272857/084/338/3682802d84546b20a837ed30ec657607.jpg"
    }
   ],
-  "스무디": [
+  "베버리지": [
    {
     "n": "H-더블초코라떼",
     "i": "https://composecoffee.com/files/attach/images/272857/878/303/7c97e7cc45b56f8692e4ebe5364925d6.jpg"
@@ -3650,7 +3650,7 @@
     "i": "https://composecoffee.com/files/attach/images/272857/912/303/2a66f7d721f22caa213b2fab8894236c.jpg"
    }
   ],
-  "프라페": [
+  "프라페·스무디": [
    {
     "n": "리얼초코자바칩프라페",
     "i": "https://composecoffee.com/files/attach/images/272857/956/303/1d423b409e9b78d47adc8daec4cc4e54.jpg"
