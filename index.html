@@ -25,6 +25,7 @@ input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;bor
 .go{background:var(--c);color:var(--ct);border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:700}
 .go:disabled{background:#94a3b8;color:#fff}
 .opt{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.opt b{display:block;font-size:13px;color:#64748b;margin:6px 0 4px}.opt button{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:7px 13px;margin:0 6px 6px 0;font:inherit;font-size:15px}.opt .on{background:var(--c);color:var(--ct);border-color:var(--c)}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}.ov>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}.ov p{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.5}.ov input{text-align:center;margin:14px 0}.ov .go{width:100%}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .card{border-radius:16px;padding:22px 8px;text-align:center;cursor:pointer;font-weight:700;font-size:18px;box-shadow:0 2px 8px #0002}
 .card span{display:block;font-size:34px}
@@ -86,7 +87,7 @@ function order() {
   const t = THEME[brand] || {}; theme(brand);
   $("em").textContent = t.em || "🥤"; $("h").textContent = brand + " 주문"; $("sub").textContent = t.sub || "메뉴를 골라 주문하세요";
   document.title = brand + " 주문"; $("bar").hidden = false;
-  $("main").innerHTML = `<input id="name" placeholder="이름 (예: 3학년 2반 홍길동)" autocomplete="name">
+  $("main").innerHTML = `<input id="name" placeholder="존함" autocomplete="name">
     <input id="q" placeholder="메뉴 검색"><div class="cats" id="cats"></div><div class="list" id="list"></div>
     <div class="opt" id="opt"></div>
     <textarea id="note" rows="2" placeholder="그 외 요청사항 (직접 입력)"></textarea>`;
@@ -96,6 +97,15 @@ function order() {
   $("opt").onclick = e => { const g = e.target.dataset.g; if (!g) return; pickOpt[g] = pickOpt[g] == e.target.dataset.v ? null : e.target.dataset.v; drawOpt(); };
   $("q").oninput = draw; $("name").oninput = upd; $("name").value = localStorage.name || "";
   $("go").onclick = send; draw(); upd(); drawOpt();
+  askName();
+}
+function askName() { // 시작 전에 이름부터 받는 팝업
+  const ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = `<div><p>음료가 바뀌는 것을 방지하기 위해<br>선생님의 존함을 적어주세요</p><input id="nm" placeholder="예: 홍길동" autocomplete="name"><button class="go" id="nmok">확인</button></div>`;
+  document.body.append(ov);
+  const nm = ov.querySelector("#nm"), ok = ov.querySelector("#nmok"); nm.value = $("name").value; nm.focus();
+  const done = () => { if (!nm.value.trim()) return nm.focus(); $("name").value = nm.value.trim(); ov.remove(); upd(); };
+  ok.onclick = done; nm.onkeydown = e => e.key == "Enter" && done();
 }
 function draw() {
   document.querySelectorAll("#cats button").forEach(x => x.classList.toggle("on", x.dataset.c == cat));
