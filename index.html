@@ -3,16 +3,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>음료 주문</title>
 <style>
-:root{--h:#334155;--ht:#fff;--c:#2563eb;--ct:#fff;--t:#e8eefc}*{box-sizing:border-box}
+:root{color-scheme:light;--h:#334155;--ht:#fff;--c:#2563eb;--ct:#fff;--t:#e8eefc}*{box-sizing:border-box}
 body{font:16px/1.4 system-ui,"Malgun Gothic",sans-serif;margin:0;background:#f4f6fa;color:#111}
 header{background:var(--h);color:var(--ht);padding:28px 16px 22px;text-align:center}
 header .em{font-size:44px}header h1{margin:4px 0 2px;font-size:26px}header p{margin:0;opacity:.85;font-size:14px}
 main{max-width:1100px;margin:auto;padding:12px 16px 130px}
 .top,#opt{max-width:640px;margin-left:auto;margin-right:auto}
 .cats{display:flex;gap:6px;overflow:auto;padding:4px 0}
-.cats button{flex:none;border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:8px 14px;font:inherit}
+.cats button{color:#111;flex:none;border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:8px 14px;font:inherit}
 .cats .on{background:var(--c);color:var(--ct);border-color:var(--c)}
-input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0}
+input,textarea{color:#111;background:#fff;width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin:6px 0}
 .list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
 @media(min-width:560px){.list{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:760px){.list{grid-template-columns:repeat(4,1fr)}}
@@ -27,7 +27,7 @@ input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;bor
 .q{width:64px;margin:0;text-align:center}
 .go{background:var(--c);color:var(--ct);border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:700}
 .go:disabled{background:#94a3b8;color:#fff}
-.opt{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.opt b{display:block;font-size:13px;color:#64748b;margin:6px 0 4px}.opt button{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:7px 13px;margin:0 6px 6px 0;font:inherit;font-size:15px}.opt .on{background:var(--c);color:var(--ct);border-color:var(--c)}
+.opt{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.opt b{display:block;font-size:13px;color:#64748b;margin:6px 0 4px}.opt button{color:#111;border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:7px 13px;margin:0 6px 6px 0;font:inherit;font-size:15px}.opt .on{background:var(--c);color:var(--ct);border-color:var(--c)}
 .opt textarea{margin:4px 0 2px}
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}.ov>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}.ov p{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.5}.ov input{text-align:center;margin:14px 0}.ov .go{width:100%}.ov .cf{background:#f4f6fa;border-radius:10px;padding:12px;margin:12px 0;line-height:1.6;word-break:break-all}.btns{display:flex;gap:8px}.go.no{background:#e2e8f0;color:#111}
 .row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #eef0f4;text-align:left}.row b{flex:none}
