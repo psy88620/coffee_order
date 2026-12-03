@@ -100,15 +100,19 @@ const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (c
 const btn = (txt, fn) => Object.assign(el("button", "", txt), { onclick: fn });
 const base = () => { const u = new URL(location.href); u.search = ""; u.hash = ""; return u.href; };
 const orderLink = (b, r) => base() + "?brand=" + encodeURIComponent(b) + "&round=" + r;
-const viewLink = r => base() + "?view=" + r;
+const viewLink = k => base() + "?view=" + k;
 const copy = (txt, b) => navigator.clipboard.writeText(txt).then(() => { const o = b.textContent; b.textContent = "복사됨 ✓"; setTimeout(() => b.textContent = o, 1500); });
-const newRoom = () => { // 날짜-시각-무작위6자 (추측 어렵게)
-  const d = new Date(), p = n => String(n).padStart(2, "0"), c = "abcdefghjkmnpqrstuvwxyz23456789";
-  return p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + "-" + [...crypto.getRandomValues(new Uint8Array(6))].map(x => c[x % c.length]).join("");
+// 결과용 비밀키(token, 128비트 무작위)에서 주문방 코드(room)를 단방향 해시로 만든다 → room(주문 링크)으로는 결과를 볼 수 없음
+const hex = u8 => [...u8].map(x => x.toString(16).padStart(2, "0")).join("");
+const roomOf = async tk => tk.slice(0, 10) + hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tk)))).slice(0, 12);
+const newRoom = async () => {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const k = p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + "-" + hex(crypto.getRandomValues(new Uint8Array(16)));
+  return { k, r: await roomOf(k) };
 };
-const rooms = () => JSON.parse(localStorage.rooms || "[]");
-function roomBox(b, r, t) {
-  const o = btn("주문 링크 복사", () => copy(orderLink(b, r), o)), v = btn("결과 보기", () => open(viewLink(r), "_blank")), c = btn("결과 링크 복사", () => copy(viewLink(r), c));
+const rooms = () => JSON.parse(localStorage.rooms || "[]").filter(x => x.k);
+function roomBox(b, r, k, t) {
+  const o = btn("주문 링크 복사", () => copy(orderLink(b, r), o)), v = btn("결과 보기", () => open(viewLink(k), "_blank")), c = btn("결과 링크 복사", () => copy(viewLink(k), c));
   return el("div", "link", el("b", "", b), ` · ${t || ""}`, el("br"), o, " ", v, " ", c);
 }
 function admin() {
@@ -117,10 +121,10 @@ function admin() {
     const c = el("div", "card", el("span", "", t.em || "🥤"), b); c.style.background = t.h; c.style.color = t.ht; c.dataset.b = b; return c; })),
     el("div", "", ""), el("div", "", ""));
   const [fresh, past] = [...$("main").children].slice(1);
-  const drawPast = () => past.replaceChildren(...(rooms().length ? [el("h3", "", "내가 만든 주문방")] : []), ...rooms().map(x => roomBox(x.b, x.r, x.t)));
-  $("main").firstChild.onclick = e => { const b = e.target.closest(".card")?.dataset.b; if (!b) return;
-    const r = newRoom(), t = new Date().toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
-    localStorage.rooms = JSON.stringify([{ b, r, t }, ...rooms()].slice(0, 20));
+  const drawPast = () => past.replaceChildren(...(rooms().length ? [el("h3", "", "내가 만든 주문방")] : []), ...rooms().map(x => roomBox(x.b, x.r, x.k, x.t)));
+  $("main").firstChild.onclick = async e => { const b = e.target.closest(".card")?.dataset.b; if (!b) return;
+    const { r, k } = await newRoom(), t = new Date().toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+    localStorage.rooms = JSON.stringify([{ b, r, k, t }, ...rooms()].slice(0, 20));
     fresh.replaceChildren(el("p", "", `✅ ${b} 주문방이 만들어졌습니다. 아래 "내가 만든 주문방"의 맨 위 줄에서 링크를 복사하세요. (카드를 누를 때마다 새 방이 생겨요)`)); drawPast(); };
   drawPast();
 }
@@ -130,8 +134,8 @@ async function results() {
   $("em").textContent = "📋"; $("h").textContent = "주문 결과"; $("sub").textContent = "새로고침하면 최신 주문이 보입니다";
   const main = $("main"); main.replaceChildren(el("p", "", "불러오는 중…"));
   try {
-    if (!API || view.length < 12) throw 0;
-    const rows = await (await fetch(API + "?room=" + encodeURIComponent(view))).json();
+    if (!API || view.length < 40) throw 0;
+    const rows = await (await fetch(API + "?view=" + encodeURIComponent(view))).json();
     if (!Array.isArray(rows)) throw 0;
     if (!rows.length) return main.replaceChildren(el("div", "link", "아직 들어온 주문이 없습니다."), btn("새로고침", () => location.reload()));
     theme(rows[0].brand); $("h").textContent = rows[0].brand + " 주문 결과"; $("em").textContent = (THEME[rows[0].brand] || {}).em || "📋";

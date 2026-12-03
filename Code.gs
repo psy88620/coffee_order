@@ -1,13 +1,19 @@
 // 구글 시트 > 확장 프로그램 > Apps Script 에 붙여넣기 → 배포 > 웹 앱(실행: 나, 액세스: 모든 사용자)
 const SHEET = '주문', HEAD = ['시각', '회차', '브랜드', '이름', '메뉴', '수량', '요청사항'];
 
-// 결과 보기: ?room=회차  → 그 방의 주문만 JSON으로 (12자 미만은 거부해 전체 조회 방지)
+// 결과 보기: ?view=비밀키 → 비밀키를 SHA-256 해시해 방 코드를 만들고, 그 방의 주문만 JSON으로.
+// 방 코드(주문 링크에 들어감)만으로는 조회 불가. 40자 미만 키는 거부.
 function doGet(e) {
-  const room = String((e && e.parameter && e.parameter.room) || '');
+  const tk = String((e && e.parameter && e.parameter.view) || '');
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
-  const rows = room.length < 12 || !sh ? [] : sh.getDataRange().getValues().slice(1)
-    .filter(r => String(r[1]) === room)
-    .map(r => ({ time: r[0], brand: r[2], name: r[3], menu: r[4], qty: r[5], note: r[6] }));
+  let rows = [];
+  if (tk.length >= 40 && sh) {
+    const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tk, Utilities.Charset.UTF_8)
+      .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+    const room = tk.slice(0, 10) + hex.slice(0, 12);
+    rows = sh.getDataRange().getValues().slice(1).filter(r => String(r[1]) === room)
+      .map(r => ({ time: r[0], brand: r[2], name: r[3], menu: r[4], qty: r[5], note: r[6] }));
+  }
   return ContentService.createTextOutput(JSON.stringify(rows)).setMimeType(ContentService.MimeType.JSON);
 }
 
