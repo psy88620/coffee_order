@@ -58,8 +58,12 @@ function admin() {
   $("main").innerHTML = '<div class="cards">' + Object.keys(M).map(b => { const t = THEME[b] || {};
     return `<div class="card" data-b="${b}" style="background:${t.h};color:${t.ht}"><span>${t.em || "🥤"}</span>${b}</div>`; }).join("") + '</div><div id="lk"></div>';
   $("main").onclick = e => { const b = e.target.closest(".card")?.dataset.b; if (!b) return;
-    const u = location.origin + location.pathname + "?brand=" + encodeURIComponent(b);
-    $("lk").innerHTML = `<div class="link"><b>${b}</b> 주문 링크<br>${u}<br><button onclick="navigator.clipboard.writeText('${u}');this.textContent='복사됨 ✓'">링크 복사</button></div>`; };
+    const u = new URL(location.href); u.search = "?brand=" + encodeURIComponent(b); u.hash = "";
+    const w = document.createElement("div"); w.className = "link";
+    w.append(Object.assign(document.createElement("b"), {textContent: b}), " 주문 링크", document.createElement("br"), u.href, document.createElement("br"));
+    const btn = Object.assign(document.createElement("button"), {textContent: "링크 복사"});
+    btn.onclick = () => navigator.clipboard.writeText(u.href).then(() => btn.textContent = "복사됨 ✓");
+    w.append(btn); $("lk").replaceChildren(w); };
 }
 
 // ② 참여자 화면: 해당 브랜드 메뉴만
