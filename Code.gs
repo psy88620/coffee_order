@@ -1,24 +1,31 @@
 // 구글 시트 > 확장 프로그램 > Apps Script 에 붙여넣기 → 배포 > 웹 앱(실행: 나, 액세스: 모든 사용자)
 const SHEET = '주문', HEAD = ['시각', '회차', '브랜드', '이름', '메뉴', '수량', '요청사항'];
 
-// 결과 보기: ?view=비밀키 → 비밀키를 SHA-256 해시해 방 코드를 만들고, 그 방의 주문만 JSON으로.
-// 방 코드(주문 링크에 들어감)만으로는 조회 불가. 40자 미만 키는 거부.
+// 키 → 방 코드. 수합자 키(40~69자)는 전체 이름, 공유 키(70자 이상)는 이름 가운데 가림. 모두 단방향 SHA-256이라 거꾸로 못 구함.
+function sha(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
+    .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+}
+function resolve(v) {
+  v = String(v || ''); const p = v.slice(0, 10);
+  if (v.length >= 70) return { room: p + sha(v).slice(0, 32), masked: true };
+  if (v.length >= 40) return { room: p + sha(p + sha(v)).slice(0, 32), masked: false };
+  return null;
+}
+const mask = n => { const a = [...String(n)]; return a.length < 2 ? a.join('') : a.length == 2 ? a[0] + 'o' : a[0] + 'o'.repeat(a.length - 2) + a[a.length - 1]; };
+
+// 결과 보기: ?view=키
 function doGet(e) {
-  const tk = String((e && e.parameter && e.parameter.view) || '');
+  const k = resolve(e && e.parameter && e.parameter.view);
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
-  let rows = [];
-  if (tk.length >= 40 && sh) {
-    const hex = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tk, Utilities.Charset.UTF_8)
-      .map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
-    const room = tk.slice(0, 10) + hex.slice(0, 32); // 128비트 (클라이언트 roomOf와 동일)
-    rows = sh.getDataRange().getValues().slice(1).filter(r => String(r[1]) === room)
-      .map(r => ({ time: r[0], brand: r[2], name: r[3], menu: r[4], qty: r[5], note: r[6] }));
-  }
+  const rows = !k || !sh ? [] : sh.getDataRange().getValues().slice(1).filter(r => String(r[1]) === k.room)
+    .map(r => ({ time: r[0], brand: r[2], name: k.masked ? mask(r[3]) : r[3], menu: r[4], qty: r[5], note: r[6] }));
   return ContentService.createTextOutput(JSON.stringify(rows)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
   const d = JSON.parse(e.postData.contents);
+  if (d.action === 'delete') return deleteRoom(d.token); // 수합자 키로만 삭제 가능
   const lock = LockService.getScriptLock(); lock.waitLock(10000);
   const ss = SpreadsheetApp.getActive();
   const sh = ss.getSheetByName(SHEET) || ss.insertSheet(SHEET);
@@ -43,4 +50,15 @@ function setup() {
   const s = ss.getSheetByName('집계') || ss.insertSheet('집계');
   s.getRange('A1').setFormula(
     `=QUERY(주문!A:G,"select B,C,E,sum(F),count(D) where D is not null group by B,C,E order by B desc,sum(F) desc label sum(F) '수량', count(D) '인원'",1)`);
+}
+
+// 주문방 삭제: 수합자 키(공유 키 불가)로 그 방의 행만 지움
+function deleteRoom(tk) {
+  const k = resolve(tk), sh = SpreadsheetApp.getActive().getSheetByName(SHEET);
+  if (!k || k.masked || !sh) return ContentService.createTextOutput('no');
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  const v = sh.getDataRange().getValues();
+  for (let i = v.length - 1; i > 0; i--) if (String(v[i][1]) === k.room) sh.deleteRow(i + 1);
+  lock.releaseLock();
+  return ContentService.createTextOutput('ok');
 }
