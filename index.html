@@ -52,7 +52,7 @@ const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || (n => String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0"))(new Date()); // 링크에 회차가 없으면 오늘 날짜
 let M, cat = "전체", menu;
 
-fetch("menus.json").then(r => r.json()).then(m => { M = m; brand && M[brand] ? order() : admin(); });
+fetch("menus.json", { cache: "no-cache" }).then(r => r.json()).then(m => { M = m; brand && M[brand] ? order() : admin(); });
 const theme = b => Object.entries(THEME[b] || {}).forEach(([k, v]) => k == "em" || k == "sub" ? 0 : document.documentElement.style.setProperty("--" + k, v));
 
 // ① 수합자 화면: 브랜드를 고르면 참여자에게 보낼 링크가 나옴
@@ -89,7 +89,7 @@ function order() {
 function draw() {
   document.querySelectorAll("#cats button").forEach(x => x.classList.toggle("on", x.dataset.c == cat));
   const k = $("q").value.trim().toLowerCase();
-  const items = Object.entries(M[brand]).filter(([c]) => cat == "전체" || c == cat).flatMap(([, v]) => v).filter(x => x.n.toLowerCase().includes(k));
+  const items = Object.entries(M[brand]).filter(([c]) => cat == "전체" || c == cat).flatMap(([, v]) => v).map(x => typeof x == "string" ? { n: x, i: "" } : x).filter(x => x.n.toLowerCase().includes(k));
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   $("list").innerHTML = items.map(x => `<div data-m="${esc(x.n)}" class="${x.n == menu ? "sel" : ""}"><img src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span>${esc(x.n)}</span></div>`).join("") || "<div><span>결과 없음</span></div>";
 }
