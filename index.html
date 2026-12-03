@@ -43,11 +43,22 @@ const THEME = { // h:헤더배경 ht:헤더글자 c:강조색 ct:강조위 글�
   "빽다방":     {em:"🧋", sub:"PAIK'S COFFEE",    h:"#FFD400", ht:"#1B3FA0", c:"#1B3FA0", ct:"#fff", t:"#dfe7fb"},
   "컴포즈커피": {em:"🍹", sub:"COMPOSE COFFEE",   h:"#1D2B64", ht:"#FFD83A", c:"#1D2B64", ct:"#fff", t:"#dde2f5"},
 };
-const OPTS = { // 그룹: 선택지 (한 그룹에서 하나만, 다시 누르면 해제)
-  "온도": ["HOT", "ICE"], "사이즈": ["큰 사이즈"], "샷": ["샷 추가", "연하게"],
+// 옵션표: 브랜드 → 메뉴 종류 → {그룹: [선택지]}. 없으면 DEFAULT. 한 그룹에서 하나만, 다시 누르면 해제.
+// ※ 매장·메뉴마다 실제 가능 여부가 다를 수 있음 — 실제 키오스크와 다르면 여기만 고치면 됨.
+const OPTS_DEFAULT = { "온도": ["HOT", "ICE"], "사이즈": ["큰 사이즈"], "샷": ["샷 추가", "연하게"],
   "얼음": ["얼음 적게", "얼음 많이"], "당도": ["덜 달게", "더 달게"], "휘핑": ["휘핑 빼기", "휘핑 추가"] };
+const OPTS = {
+  "빽다방": {
+    "커피": { "온도": ["HOT", "ICE"], "샷": ["샷 추가", "연하게"], "얼음": ["얼음 적게", "얼음 많이"], "휘핑": ["휘핑 추가"] },
+    "음료": { "온도": ["HOT", "ICE"], "얼음": ["얼음 적게", "얼음 많이"] },
+    "스무디·빽스치노": { "휘핑": ["휘핑 추가", "휘핑 빼기"] },
+  },
+};
+const catOf = n => Object.entries(M[brand]).find(([, v]) => v.some(x => (x.n || x) == n))?.[0];
 const hasTemp = n => /HOT|ICE|^H-|^I-|아이스|핫|\(H\)|\(I\)/i.test(n || "");
 const pickOpt = {};
+const curOpts = () => Object.fromEntries(Object.entries((OPTS[brand] || {})[catOf(menu)] || OPTS_DEFAULT)
+  .filter(([g]) => (g != "온도" || !hasTemp(menu)) && (g != "얼음" || !/HOT|^H-|핫/i.test(menu))));
 const $ = id => document.getElementById(id);
 const qs = new URLSearchParams(location.search), brand = qs.get("brand"), round = qs.get("round") || (n => String(n.getMonth() + 1).padStart(2, "0") + String(n.getDate()).padStart(2, "0"))(new Date()); // 링크에 회차가 없으면 오늘 날짜
 let M, cat = "전체", menu;
@@ -94,12 +105,13 @@ function draw() {
   $("list").innerHTML = items.map(x => `<div data-m="${esc(x.n)}" class="${x.n == menu ? "sel" : ""}"><img src="${esc(x.i)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span>${esc(x.n)}</span></div>`).join("") || "<div><span>결과 없음</span></div>";
 }
 function drawOpt() {
-  $("opt").innerHTML = Object.entries(OPTS).filter(([g]) => g != "온도" || !hasTemp(menu)).map(([g, v]) =>
+  if (!menu) { $("opt").innerHTML = ""; return; }
+  $("opt").innerHTML = Object.entries(curOpts()).map(([g, v]) =>
     `<b>${g}</b>` + v.map(x => `<button data-g="${g}" data-v="${x}" class="${pickOpt[g] == x ? "on" : ""}">${x}</button>`).join("")).join("");
 }
 function upd() { $("pick").textContent = menu || "메뉴를 선택하세요"; $("go").disabled = !(menu && $("name").value.trim()); }
 async function send() {
-  const d = { round, brand, name: $("name").value.trim(), menu, qty: +$("qty").value || 1, note: [...Object.entries(pickOpt).filter(([g, v]) => v && (g != "온도" || !hasTemp(menu))).map(([, v]) => v), $("note").value.trim()].filter(Boolean).join(", ") };
+  const d = { round, brand, name: $("name").value.trim(), menu, qty: +$("qty").value || 1, note: [...Object.entries(curOpts()).map(([g, v]) => v.includes(pickOpt[g]) ? pickOpt[g] : ""), $("note").value.trim()].filter(Boolean).join(", ") };
   if (!API) return alert("저장 주소(API)가 아직 설정되지 않았습니다.");
   localStorage.name = d.name; $("go").disabled = true;
   try { // text/plain 으로 보내야 Apps Script가 CORS 사전요청 없이 받음
