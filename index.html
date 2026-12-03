@@ -25,6 +25,7 @@ input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbd5e1;bor
 .go{background:var(--c);color:var(--ct);border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:700}
 .go:disabled{background:#94a3b8;color:#fff}
 .opt{background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px}.opt b{display:block;font-size:13px;color:#64748b;margin:6px 0 4px}.opt button{border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:7px 13px;margin:0 6px 6px 0;font:inherit;font-size:15px}.opt .on{background:var(--c);color:var(--ct);border-color:var(--c)}
+.opt textarea{margin:4px 0 2px}
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}.ov>div{background:#fff;border-radius:18px;padding:26px 22px;max-width:380px;width:100%;text-align:center}.ov p{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.5}.ov input{text-align:center;margin:14px 0}.ov .go{width:100%}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .card{border-radius:16px;padding:22px 8px;text-align:center;cursor:pointer;font-weight:700;font-size:18px;box-shadow:0 2px 8px #0002}
@@ -90,7 +91,7 @@ function order() {
   $("main").innerHTML = `<input id="name" placeholder="존함" autocomplete="name">
     <input id="q" placeholder="메뉴 검색"><div class="cats" id="cats"></div><div class="list" id="list"></div>
     <div class="opt" id="opt"></div>
-    <textarea id="note" rows="2" placeholder="그 외 요청사항 (직접 입력)"></textarea>`;
+    <div class="opt"><b>추가할 옵션이나 토핑이 있으면 적어주세요</b><textarea id="note" rows="3" placeholder="예: 펄 추가, 시럽 2번, 시나몬 가루 / 없으면 비워 두세요"></textarea></div>`;
   $("cats").innerHTML = ["전체", ...Object.keys(M[brand])].map(c => `<button data-c="${c}">${c}</button>`).join("");
   $("cats").onclick = e => { if (e.target.dataset.c) { cat = e.target.dataset.c; draw(); } };
   $("list").onclick = e => { const m = e.target.closest("[data-m]"); if (m) { menu = m.dataset.m; upd(); draw(); drawOpt(); } };
